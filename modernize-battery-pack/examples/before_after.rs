@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 // was: lazy_static! { static ref TABLE: HashMap<&'static str, u32> = hashmap!{ "a" => 1 }; }
-static TABLE: LazyLock<HashMap<&'static str, u32>> = LazyLock::new(|| HashMap::from([("a", 1), ("b", 2)]));
+static TABLE: LazyLock<HashMap<&str, u32>> = LazyLock::new(|| HashMap::from([("a", 1), ("b", 2)]));
 
 fn main() {
     // was: num_cpus::get()

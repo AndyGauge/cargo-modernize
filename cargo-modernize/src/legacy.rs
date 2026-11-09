@@ -125,7 +125,7 @@ fn is_ctor(p: &Pat, name: &str) -> bool {
     matches!(p, Pat::TupleStruct(ts) if ts.path.is_ident(name) && ts.elems.len() == 1)
 }
 
-impl<'a> Scanner<'a> {
+impl Scanner<'_> {
     fn paren_if_loose(&self, e: &Expr) -> String {
         if is_tight(e) {
             self.src_of(e).to_owned()

@@ -135,7 +135,7 @@ fn run(args: Args) -> Result<ExitCode> {
 
     let ws = project::load(args.manifest_path.as_deref())?;
     let unanalyzed: Vec<String> =
-        scan::unanalyzed_crates(&ws.packages).iter().map(|p| p.strip_prefix(&ws.root).unwrap_or(p).display().to_string()).collect();
+        scan::unanalyzed_crates(&ws.packages, &ws.root).iter().map(|p| p.strip_prefix(&ws.root).unwrap_or(p).display().to_string()).collect();
     if !unanalyzed.is_empty() {
         let shown: Vec<_> = unanalyzed.iter().take(5).cloned().collect();
         eprintln!(

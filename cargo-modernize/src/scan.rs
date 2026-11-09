@@ -378,8 +378,17 @@ pub fn scan_source(
 /// Crates nested inside a package that `cargo metadata` doesn't list as workspace
 /// members. `source_files` leaves nested crates to be "analyzed on their own", so a
 /// crate that is not a member would otherwise be skipped without a word.
-pub fn unanalyzed_crates(packages: &[Package]) -> Vec<PathBuf> {
+pub fn unanalyzed_crates(packages: &[Package], ws_root: &Path) -> Vec<PathBuf> {
     let members: HashSet<&Path> = packages.iter().map(|p| p.root.as_path()).collect();
+    // Crates under `[workspace] exclude` are left out on purpose, so they are not news.
+    let excluded: Vec<PathBuf> = std::fs::read_to_string(ws_root.join("Cargo.toml"))
+        .ok()
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .and_then(|t| t.get("workspace")?.get("exclude")?.as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| v.as_str().map(|p| ws_root.join(p)))
+        .collect();
     let mut out = Vec::new();
     for pkg in packages {
         let walker = walkdir::WalkDir::new(&pkg.root).into_iter().filter_entry(|e| {
@@ -391,6 +400,7 @@ pub fn unanalyzed_crates(packages: &[Package]) -> Vec<PathBuf> {
                 && e.file_type().is_dir()
                 && e.path().join("Cargo.toml").exists()
                 && !members.contains(e.path())
+                && !excluded.iter().any(|x| e.path().starts_with(x))
                 && !out.iter().any(|o: &PathBuf| e.path().starts_with(o))
             {
                 out.push(e.path().to_path_buf());

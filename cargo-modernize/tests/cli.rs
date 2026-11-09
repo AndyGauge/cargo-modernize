@@ -425,3 +425,17 @@ fn clean_scan_still_says_what_was_scanned() {
     assert!(v["coverage"]["files_scanned"].as_u64().unwrap() > 0, "{v:#}");
     assert_eq!(v["coverage"]["files_skipped"], 0);
 }
+
+#[test]
+fn excluded_nested_crates_are_not_reported_as_unanalyzed() {
+    let dir = std::env::temp_dir().join(format!("cargo-modernize-exclude-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::create_dir_all(dir.join("fixtures/a/src")).unwrap();
+    std::fs::write(dir.join("Cargo.toml"), "[package]\nname = \"outer\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\nexclude = [\"fixtures\"]\n").unwrap();
+    std::fs::write(dir.join("src/lib.rs"), "").unwrap();
+    std::fs::write(dir.join("fixtures/a/Cargo.toml"), "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
+    std::fs::write(dir.join("fixtures/a/src/lib.rs"), "").unwrap();
+    let v = run_json(&dir.join("Cargo.toml"), &["--fail-on", "off"]);
+    assert_eq!(v["coverage"]["unanalyzed_crates"], serde_json::json!([]), "{v:#}");
+}
